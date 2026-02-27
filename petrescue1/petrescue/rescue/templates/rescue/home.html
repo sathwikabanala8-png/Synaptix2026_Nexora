@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetRescue | Home</title>
+    <link rel="stylesheet" href="{% static 'rescue/style.css' %}">
+</head>
+<body>
+    <nav class="top-nav">
+        <h2>RescueNow</h2>
+        <div>
+            {% if request.user.is_authenticated %}
+                {% if user_role == 'citizen' %}
+                    <a class="btn-secondary" href="{% url 'citizen_dashboard' %}">Citizen Dashboard</a>
+                {% elif user_role == 'volunteer' %}
+                    <a class="btn-secondary" href="{% url 'volunteer_dashboard' %}">Volunteer Dashboard</a>
+                {% else %}
+                    <a class="btn-secondary" href="/admin/">Admin</a>
+                {% endif %}
+                <a class="btn-outline" href="{% url 'logout' %}">Logout</a>
+            {% else %}
+                <a class="btn-outline" href="{% url 'citizen_login' %}">Citizen Login</a>
+                <a class="btn-secondary" href="{% url 'volunteer_login' %}">Volunteer Login</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <header class="hero hero-home">
+        <div class="hero-content">
+            <h1>Centralized Stray Animal Emergency Platform</h1>
+            <p>Report incidents quickly, connect rescue volunteers, and reduce delays in emergency response.</p>
+        </div>
+    </header>
+
+    <main class="container compact">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <section class="split-cards">
+            <article class="entry-card">
+                <h3>Citizen Access</h3>
+                <p>Register with email/password, verify email, then login to report and track cases.</p>
+                <a href="{% url 'citizen_login' %}" class="btn-primary">Citizen Login</a>
+                <a href="{% url 'citizen_signup' %}" class="link-line">Create Citizen Account</a>
+            </article>
+            <article class="entry-card">
+                <h3>Volunteer Access</h3>
+                <p>Register with email/password, verify email, then login to manage and update rescue cases.</p>
+                <a href="{% url 'volunteer_login' %}" class="btn-primary">Volunteer Login</a>
+                <a href="{% url 'volunteer_signup' %}" class="link-line">Register as Volunteer</a>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

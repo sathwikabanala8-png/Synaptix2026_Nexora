@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard | PetRescue</title>
+    <link rel="stylesheet" href="{% static 'rescue/style.css' %}">
+</head>
+<body>
+    <nav class="top-nav">
+        <h2>RescueNow | Citizen Dashboard</h2>
+        <div>
+            <a class="btn-outline" href="{% url 'home' %}">Home</a>
+            <a class="btn-secondary" href="{% url 'logout' %}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        <section class="stats-grid" id="stats">
+            <article class="card"><h3>Total Reports</h3><p id="total">{{ stats.total }}</p></article>
+            <article class="card"><h3>Pending</h3><p id="pending">{{ stats.pending }}</p></article>
+            <article class="card"><h3>In Progress</h3><p id="in_progress">{{ stats.in_progress }}</p></article>
+            <article class="card"><h3>Resolved</h3><p id="resolved">{{ stats.resolved }}</p></article>
+        </section>
+
+        <section class="content-grid">
+            <article class="form-panel">
+                <h2>Report Animal Emergency</h2>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for hidden_field in form.hidden_fields %}{{ hidden_field }}{% endfor %}
+                    <div class="gps-box">
+                        <button type="button" id="gps-start" class="btn-outline">Use Live GPS</button>
+                        <span id="gps-status">GPS not started</span>
+                    </div>
+                    {% for field in form.visible_fields %}
+                        <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+                    {% endfor %}
+                    <button type="submit" class="btn-primary">Submit Report</button>
+                </form>
+            </article>
+            <article class="feed-panel">
+                <h2>Your Reports</h2>
+                <div class="feed-list">
+                    {% for report in reports %}
+                        <div class="feed-item urgency-{{ report.urgency }}">
+                            <h4>#{{ report.id }} {{ report.get_incident_type_display }} | {{ report.get_urgency_display }}</h4>
+                            <p>{{ report.description|truncatechars:120 }}</p>
+                            {% if report.injury_image %}
+                                <a href="{{ report.injury_image.url }}" target="_blank" rel="noopener noreferrer">
+                                    <img src="{{ report.injury_image.url }}" alt="Injured pet photo for report {{ report.id }}" class="report-image">
+                                </a>
+                            {% endif %}
+                            {% if report.latitude and report.longitude %}
+                                <small>
+                                    GPS: {{ report.latitude }}, {{ report.longitude }}
+                                    (<a href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}" target="_blank" rel="noopener noreferrer">Open Map</a>)
+                                </small>
+                            {% endif %}
+                            <small>{{ report.location }} | Status: {{ report.get_status_display }}</small>
+                            <small>Reported: {{ report.created_at|date:"M d, Y H:i" }}</small>
+                        </div>
+                    {% empty %}
+                        <p>No reports submitted yet.</p>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <script src="{% static 'rescue/script.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volunteer Dashboard | PetRescue</title>
+    <link rel="stylesheet" href="{% static 'rescue/style.css' %}">
+</head>
+<body>
+    <nav class="top-nav">
+        <h2>RescueNow | Volunteer Dashboard</h2>
+        <div>
+            <a class="btn-outline" href="{% url 'home' %}">Home</a>
+            <a class="btn-secondary" href="{% url 'logout' %}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <section class="stats-grid">
+            <article class="card"><h3>Total Reports</h3><p>{{ stats.total }}</p></article>
+            <article class="card"><h3>Pending</h3><p>{{ stats.pending }}</p></article>
+            <article class="card"><h3>Open Cases</h3><p>{{ stats.open_cases }}</p></article>
+            <article class="card"><h3>Resolved (7d)</h3><p>{{ stats.weekly_resolved }}</p></article>
+        </section>
+
+        <section class="feed-panel table-panel">
+            <h2>All Cases</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>GPS</th>
+                            <th>Photo</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Volunteer</th>
+                            <th>Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td>#{{ report.id }}</td>
+                                <td>{{ report.get_incident_type_display }}</td>
+                                <td>{{ report.location }}</td>
+                                <td>
+                                    {% if report.latitude and report.longitude %}
+                                        <a href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}" target="_blank" rel="noopener noreferrer">
+                                            {{ report.latitude }}, {{ report.longitude }}
+                                        </a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if report.injury_image %}
+                                        <a href="{{ report.injury_image.url }}" target="_blank" rel="noopener noreferrer">
+                                            <img src="{{ report.injury_image.url }}" alt="Report {{ report.id }} image" class="thumb-image">
+                                        </a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ report.get_urgency_display }}</td>
+                                <td>{{ report.get_status_display }}</td>
+                                <td>{% if report.assigned_volunteer %}{{ report.assigned_volunteer.email }}{% else %}-{% endif %}</td>
+                                <td>
+                                    <form method="post" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="report_id" value="{{ report.id }}">
+                                        <select name="status">
+                                            <option value="pending" {% if report.status == "pending" %}selected{% endif %}>Pending</option>
+                                            <option value="accepted" {% if report.status == "accepted" %}selected{% endif %}>Accepted</option>
+                                            <option value="in_progress" {% if report.status == "in_progress" %}selected{% endif %}>In Progress</option>
+                                            <option value="delayed" {% if report.status == "delayed" %}selected{% endif %}>Delayed</option>
+                                            <option value="resolved" {% if report.status == "resolved" %}selected{% endif %}>Resolved</option>
+                                        </select>
+                                        <button type="submit" class="btn-primary btn-sm">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="9">No rescue reports available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
