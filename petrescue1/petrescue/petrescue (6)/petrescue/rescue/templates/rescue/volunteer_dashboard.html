@@ -1,0 +1,167 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volunteer Dashboard | PetRescue</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'rescue/style.css' %}">
+</head>
+<body class="volunteer-page">
+    <nav class="top-nav">
+        <h2>RescueNow | Volunteer Dashboard</h2>
+        <div>
+            <a class="btn-outline" href="{% url 'home' %}">Home</a>
+            <a class="btn-secondary" href="{% url 'logout' %}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <section class="volunteer-header-panel">
+            <div>
+                <h1>Volunteer Command Center</h1>
+                <p>Track alerts, accept nearby emergencies, update treatment progress, and close cases with proof.</p>
+            </div>
+            <div class="volunteer-header-badges">
+                <span class="status-pill status-pending">{{ stats.pending }} pending</span>
+                <span class="status-pill status-in_progress">{{ stats.in_progress }} active</span>
+                <span class="status-pill status-resolved">{{ stats.resolved }} resolved</span>
+            </div>
+        </section>
+
+        <section class="stats-grid volunteer-stats-grid">
+            <article class="card"><h3>Total Reports</h3><p>{{ stats.total }}</p></article>
+            <article class="card"><h3>Pending</h3><p>{{ stats.pending }}</p></article>
+            <article class="card"><h3>In Progress</h3><p>{{ stats.in_progress }}</p></article>
+            <article class="card"><h3>Resolved</h3><p>{{ stats.resolved }}</p></article>
+        </section>
+
+        <section class="feed-panel table-panel volunteer-notifications-panel">
+            <div class="notification-head">
+                <h2>Notifications</h2>
+                <div class="notification-meta">
+                    <span class="notification-badge">{{ unread_notifications }} unread</span>
+                    {% if unread_notifications > 0 %}
+                        <form method="post" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_notifications_read">
+                            <button type="submit" class="btn-outline btn-sm">Mark all read</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="notification-list">
+                {% for notification in notifications %}
+                    <div class="notification-item {% if not notification.is_read %}notification-item-unread{% endif %}">
+                        <div class="notification-row">
+                            <div>
+                                <a href="#case-{{ notification.report.id }}">{{ notification.message }}</a>
+                                <small>{{ notification.created_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_notification">
+                                <input type="hidden" name="notification_id" value="{{ notification.id }}">
+                                <button type="submit" class="btn-delete btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="muted-note">No notifications yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="volunteer-cases-panel">
+            <div class="volunteer-cases-head">
+                <h2>Nearby Emergency Cases</h2>
+                <span class="status-pill status-pending">{{ stats.pending }} pending</span>
+            </div>
+
+            <div class="volunteer-case-grid">
+                {% for report in reports %}
+                    <article class="volunteer-case-card" id="case-{{ report.id }}">
+                        <div class="volunteer-case-index">Case {{ forloop.counter }}</div>
+                        <div class="volunteer-case-media-card">
+                            {% if report.injury_image %}
+                                <img src="{{ report.injury_image.url }}" alt="Case {{ report.id }} injury image" class="volunteer-case-thumb">
+                            {% else %}
+                                <div class="volunteer-case-thumb volunteer-case-thumb-fallback">No Image</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="volunteer-case-content-card">
+                            <div class="volunteer-case-title-row">
+                                <h3>{{ report.get_incident_type_display }} - Report #{{ report.id }}</h3>
+                                <span class="urgency-chip urgency-chip-{{ report.urgency }}">{{ report.get_urgency_display }}</span>
+                            </div>
+                            <p>{{ report.description|truncatechars:140 }}</p>
+                            <small>
+                                {{ report.location }}
+                                {% if report.latitude and report.longitude %}
+                                    - <a class="map-link" href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}" target="_blank" rel="noopener noreferrer">Open Map</a>
+                                {% endif %}
+                            </small>
+                            <small>Status: <strong>{{ report.get_status_display }}</strong></small>
+                        </div>
+
+                        <div class="volunteer-case-actions-card">
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="report_id" value="{{ report.id }}">
+                                <input type="hidden" name="action" value="delete_case">
+                                <button type="submit" class="btn-delete btn-sm">Delete Case</button>
+                            </form>
+                            {% if report.status == "pending" %}
+                                {% if not report.assigned_volunteer or report.assigned_volunteer == request.user %}
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="report_id" value="{{ report.id }}">
+                                        <input type="hidden" name="action" value="accept">
+                                        <button type="submit" class="case-btn case-btn-accept">Accept</button>
+                                    </form>
+                                {% else %}
+                                    <span class="case-state-label">Assigned</span>
+                                {% endif %}
+                            {% elif report.assigned_volunteer == request.user and report.status == "accepted" %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="report_id" value="{{ report.id }}">
+                                    <input type="hidden" name="action" value="start">
+                                    <button type="submit" class="case-btn case-btn-progress">In Progress</button>
+                                </form>
+                            {% elif report.assigned_volunteer == request.user and report.status == "in_progress" %}
+                                <form method="post" enctype="multipart/form-data" class="resolve-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="report_id" value="{{ report.id }}">
+                                    <input type="hidden" name="action" value="resolve">
+                                    <label for="cured_image_{{ report.id }}">Choose File</label>
+                                    <input id="cured_image_{{ report.id }}" type="file" name="cured_image" accept="image/*" required>
+                                    <button type="submit" class="case-btn case-btn-resolve">Resolve</button>
+                                </form>
+                            {% elif report.status == "resolved" %}
+                                <span class="case-state-label">Resolved</span>
+                            {% else %}
+                                <span class="case-state-label">Assigned</span>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% empty %}
+                    <div class="volunteer-empty">
+                        No rescue reports available. Submit a citizen case to see Accept, In Progress and Resolve actions.
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>

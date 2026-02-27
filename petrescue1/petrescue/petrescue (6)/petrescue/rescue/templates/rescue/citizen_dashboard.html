@@ -1,0 +1,138 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard | PetRescue</title>
+    <link rel="stylesheet" href="{% static 'rescue/style.css' %}">
+</head>
+<body class="citizen-page">
+    <nav class="top-nav">
+        <h2>RescueNow | Citizen Dashboard</h2>
+        <div>
+            <a class="btn-outline" href="{% url 'home' %}">Home</a>
+            <a class="btn-secondary" href="{% url 'logout' %}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- citizen notifications panel -->
+        <section class="feed-panel citizen-notifications-panel">
+            <div class="notification-head">
+                <h2>Notifications</h2>
+                <div class="notification-meta">
+                    <span class="notification-badge">{{ unread_notifications }} unread</span>
+                    {% if unread_notifications > 0 %}
+                        <form method="post" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_notifications_read">
+                            <button type="submit" class="btn-outline btn-sm">Mark all read</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="notification-list">
+                {% for notification in notifications %}
+                    <div class="notification-item {% if not notification.is_read %}notification-item-unread{% endif %}">
+                        <div class="notification-row">
+                            <div>
+                                <a href="#case-{{ notification.report.id }}">{{ notification.message }}</a>
+                                <small>{{ notification.created_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_notification">
+                                <input type="hidden" name="notification_id" value="{{ notification.id }}">
+                                <button type="submit" class="btn-delete btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="muted-note">No notifications yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="stats-grid" id="stats">
+            <article class="card"><h3>Total Reports</h3><p id="total">{{ stats.total }}</p></article>
+            <article class="card"><h3>Pending</h3><p id="pending">{{ stats.pending }}</p></article>
+            <article class="card"><h3>In Progress</h3><p id="in_progress">{{ stats.in_progress }}</p></article>
+            <article class="card"><h3>Resolved</h3><p id="resolved">{{ stats.resolved }}</p></article>
+        </section>
+
+        <section class="content-grid citizen-stack">
+            <article class="form-panel">
+                <h2>Report Animal Emergency</h2>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for hidden_field in form.hidden_fields %}{{ hidden_field }}{% endfor %}
+                    <div class="gps-box">
+                        <button type="button" id="gps-start" class="btn-outline">Use Live GPS</button>
+                        <span id="gps-status">GPS not started</span>
+                    </div>
+                    {% for field in form.visible_fields %}
+                        <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+                    {% endfor %}
+                    <button type="submit" class="btn-primary">Submit Report</button>
+                </form>
+            </article>
+            <article class="feed-panel your-reports-panel">
+                <h2>Your Reports</h2>
+                <div class="feed-list">
+                    {% for report in reports %}
+                        <div class="feed-item report-card urgency-{{ report.urgency }}">
+                            <div class="report-row">
+                                <div class="report-media">
+                                    {% if report.injury_image %}
+                                        <a href="{{ report.injury_image.url }}" target="_blank" rel="noopener noreferrer">
+                                            <img src="{{ report.injury_image.url }}" alt="Injured pet photo for report {{ report.id }}" class="report-image">
+                                        </a>
+                                    {% elif report.cured_image %}
+                                        <a href="{{ report.cured_image.url }}" target="_blank" rel="noopener noreferrer">
+                                            <img src="{{ report.cured_image.url }}" alt="Cured pet photo for report {{ report.id }}" class="report-image">
+                                        </a>
+                                    {% else %}
+                                        <div class="report-image-placeholder">No Image</div>
+                                    {% endif %}
+                                </div>
+                                <div class="report-meta">
+                                    <h4>#{{ report.id }} {{ report.get_incident_type_display }} | {{ report.get_urgency_display }}</h4>
+                                    <p>{{ report.description|truncatechars:120 }}</p>
+                                    {% if report.latitude and report.longitude %}
+                                        <small>
+                                            GPS: {{ report.latitude }}, {{ report.longitude }}
+                                            (<a href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}" target="_blank" rel="noopener noreferrer">Open Map</a>)
+                                        </small>
+                                    {% endif %}
+                                    <small>{{ report.location }} | Status: {{ report.get_status_display }}</small>
+                                    <small>Reported: {{ report.created_at|date:"M d, Y H:i" }}</small>
+                                    {% if report.cured_image %}
+                                        <small><a href="{{ report.cured_image.url }}" target="_blank" rel="noopener noreferrer">View treated image</a></small>
+                                    {% endif %}
+                                    <form method="post" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_report">
+                                        <input type="hidden" name="report_id" value="{{ report.id }}">
+                                        <button type="submit" class="btn-delete btn-sm">Delete Report</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p>No reports submitted yet.</p>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <script src="{% static 'rescue/script.js' %}"></script>
+</body>
+</html>
